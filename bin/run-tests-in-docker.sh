@@ -45,3 +45,17 @@ docker run \
     --workdir /opt/test-runner \
     --entrypoint /opt/test-runner/bin/run-tests.sh \
     exercism/rust-test-runner
+
+# Run the tests of bin/build-program.sh and bin/run-program.sh the same way.
+# They build each program in a copy of its folder in /tmp and run it from there, so /tmp allows that here.
+docker run \
+    --rm \
+    --network none \
+    --read-only \
+    --mount type=bind,src="${PWD}/program-tests,dst=/opt/test-runner/program-tests,readonly$mnt_opt" \
+    --mount type=bind,src="${PWD}/bin/run-program-tests.sh,dst=/opt/test-runner/bin/run-program-tests.sh,readonly$mnt_opt" \
+    --tmpfs /tmp:exec \
+    $run_opt \
+    --workdir /opt/test-runner \
+    --entrypoint /opt/test-runner/bin/run-program-tests.sh \
+    exercism/rust-test-runner
