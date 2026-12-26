@@ -46,8 +46,8 @@ docker run \
     --entrypoint /opt/test-runner/bin/run-tests.sh \
     exercism/rust-test-runner
 
-# Run the tests of bin/run-program.sh the same way.
-# A program is built in /tmp and run from there, so /tmp allows that here.
+# Run the tests of bin/build-program.sh and bin/run-program.sh the same way.
+# They build each program in a copy of its folder in /tmp and run it from there, so /tmp allows that here.
 docker run \
     --rm \
     --network none \
