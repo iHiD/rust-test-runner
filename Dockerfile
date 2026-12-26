@@ -70,5 +70,5 @@ RUN apt-get update && apt-get install -y jq && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /opt/test-runner
 COPY --from=build /work/target/release/rust_test_runner bin/
-COPY bin/run.sh bin/
+COPY bin/run.sh bin/run-program.sh bin/
 ENTRYPOINT ["bin/run.sh"]
