@@ -9,6 +9,7 @@
 # Output:
 # The compiler's output, error output and exit code.
 # The built program is left in the folder as `program`.
+# If the program doesn't compile, the script also sends an error_raised event to the caller for each error.
 
 # Example:
 # ./bin/build-program.sh path/to/program/folder/
@@ -23,9 +24,17 @@ if [ -z "$1" ]; then
 fi
 
 if [ -n "${INTEROP_CALLS:-}" ]; then
-    printf '@launched\ttests.results_per_test\tprograms.stdout\n' > "${INTEROP_CALLS}"
+    printf '@launched\ttests.results_per_test\tprograms.stdout\tprograms.structured_errors\n' > "${INTEROP_CALLS}"
 fi
+
+runner_dir=$(cd "$(dirname "$0")/.." && pwd)
 
 cd "$1" || exit 1
 
-exec rustc --edition 2024 -C debuginfo=0 -o program main.rs
+# rustc writes its errors as JSON, which program_errors turns back into rustc's usual text and into events.
+# The line tables let a panic's backtrace name the lines of main.rs.
+{
+    rustc --edition 2024 -C debuginfo=line-tables-only --error-format=json -o program main.rs 2>&1 1>&3 3>&- |
+        "${runner_dir}/bin/program_errors" compile
+} 3>&1
+exit "${PIPESTATUS[0]}"

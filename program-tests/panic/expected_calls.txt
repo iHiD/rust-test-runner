@@ -1,0 +1,7 @@
+@launched	tests.results_per_test	programs.stdout	programs.structured_errors
+program_started	0
+move	13
+@error_raised	runtime	5	panic	index out of bounds: the len is 2 but the index is 3	file	main.rs	raw	thread 'main' (1) panicked at main.rs:5:5:\nindex out of bounds: the len is 2 but the index is 3
+@error_frame_added	5	main.rs	first
+@error_frame_added	9	main.rs	count
+@error_frame_added	14	main.rs	main

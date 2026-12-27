@@ -58,9 +58,49 @@ Its output, error output and exit code are the compiler's, so a program that doe
 `./bin/run-program.sh <program-dir>` runs that program once.
 The caller sets `INTEROP_CALLS` and `INTEROP_REPLIES` to the paths of two named pipes before it starts the script.
 The program inherits them, and its library uses them to send each call to the caller and read the reply.
-The program's output, error output and exit code are its own.
+The program's output and exit code are its own.
+Its error output is its own, without the backtrace of a panic.
 
-`bin/build-program.sh` and `bin/run-program.sh` each start by sending one line on the calls pipe, which names the runner's features: `@launched`, then `tests.results_per_test` and `programs.stdout`, separated by tabs.
+`bin/build-program.sh` and `bin/run-program.sh` each start by sending one line on the calls pipe, which names the runner's features: `@launched`, then `tests.results_per_test`, `programs.stdout` and `programs.structured_errors`, separated by tabs.
+
+### Errors (`programs.structured_errors`)
+
+When the program doesn't compile, `bin/build-program.sh` sends an `@error_raised` event for each error.
+When the program panics, `bin/run-program.sh` sends one.
+The event's fields are the kind, the line, the type and the message, then pairs of a name and a value.
+Each field is escaped, so a tab is written `\t`, a new line `\n` and a backslash `\\`.
+
+| Field | Compile error | Panic |
+|---|---|---|
+| kind | `compile` | `runtime` |
+| line | The line rustc marks | The line the panic names, or the innermost line of `main.rs` that was running if the panic names another file |
+| type | rustc's error code, such as `E0425`, or empty | `panic`, or `stack overflow` |
+| message | rustc's message | The panic's message |
+| `file` | The file rustc marks | `main.rs`, when the line is known |
+| `start_column`, `end_line`, `end_column` | Where rustc marks the error, counted from 1, with the end column the last one marked | Not sent |
+| `raw` | The text rustc printed for this error, which still goes to the error output | The text Rust printed for the panic |
+
+After a panic, the script sends an `@error_frame_added` event for each place in `main.rs` that was running, innermost first.
+Its fields are the line, the file and the function.
+
+```
+@error_raised	compile	2	E0425	cannot find function `jump` in this scope	file	main.rs	start_column	5	end_line	2	end_column	8	raw	error[E0425]: ...
+@error_raised	compile	3	E0308	mismatched types	file	main.rs	start_column	22	end_line	3	end_column	26	raw	error[E0308]: ...
+```
+
+```
+@error_raised	runtime	5	panic	index out of bounds: the len is 2 but the index is 3	file	main.rs	raw	thread 'main' (1) panicked at main.rs:5:5:\n...
+@error_frame_added	5	main.rs	first
+@error_frame_added	9	main.rs	count
+@error_frame_added	14	main.rs	main
+```
+
+`bin/build-program.sh` asks rustc for its errors as JSON.
+`program_errors`, a second binary in this crate ([src/bin/program_errors.rs](src/bin/program_errors.rs)), writes rustc's usual text from that JSON to the error output and sends the events.
+The build keeps the line tables, and `bin/run-program.sh` runs the program with `RUST_BACKTRACE=1`, so a panic prints the lines that were running.
+`program_errors` reads them, and leaves the backtrace out of the error output.
+When the stack overflows, Rust names no line, so the error has none and no frames follow it.
+A program that the caller stops, or that its library stops after a failed call, sends no error.
 
 `./bin/run-tests-in-docker.sh` also runs `bin/run-program-tests.sh`, which builds and runs the programs in `program-tests/` with a stand-in for the caller.
 

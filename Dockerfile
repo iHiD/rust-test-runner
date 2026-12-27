@@ -60,7 +60,7 @@ cargo build --release
 rm src/lib.rs
 EOF
 # now build the real test-runner
-COPY src/* src/
+COPY src/ src/
 RUN touch src/lib.rs && cargo build --release
 
 
@@ -69,6 +69,6 @@ FROM rust-nightly-with-local-registry
 RUN apt-get update && apt-get install -y jq && rm -rf /var/lib/apt/lists/*
 
 WORKDIR /opt/test-runner
-COPY --from=build /work/target/release/rust_test_runner bin/
+COPY --from=build /work/target/release/rust_test_runner /work/target/release/program_errors bin/
 COPY bin/run.sh bin/build-program.sh bin/run-program.sh bin/
 ENTRYPOINT ["bin/run.sh"]
