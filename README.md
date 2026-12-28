@@ -58,9 +58,31 @@ Its output, error output and exit code are the compiler's, so a program that doe
 `./bin/run-program.sh <program-dir>` runs that program once.
 The caller sets `INTEROP_CALLS` and `INTEROP_REPLIES` to the paths of two named pipes before it starts the script.
 The program inherits them, and its library uses them to send each call to the caller and read the reply.
-The program's output, error output and exit code are its own.
+The program's output, error output and exit code are its own, apart from the prints sent as events.
 
-`bin/build-program.sh` and `bin/run-program.sh` each start by sending one line on the calls pipe, which names the runner's features: `@launched`, then `tests.results_per_test` and `programs.stdout`, separated by tabs.
+`bin/build-program.sh` and `bin/run-program.sh` each start by sending one line on the calls pipe, which names the runner's features: `@launched`, then `tests.results_per_test`, `programs.stdout` and `programs.stdout_per_line`, separated by tabs.
+The run leaves out `programs.stdout_per_line` when the build couldn't add the print hook.
+
+### Prints (`programs.stdout_per_line`)
+
+After building `main.rs` as it is, `bin/build-program.sh` builds it again from a copy with one line added at the end, and that copy becomes the program:
+
+```rust
+#[path = "worlds_stdout.rs"] mod __worlds_stdout; use __worlds_stdout::{print, println};
+```
+
+The `use` replaces the standard `println!` and `print!` in `main.rs` with the macros in [stdout-per-line/worlds_stdout.rs](stdout-per-line/worlds_stdout.rs), which pass `line!()`.
+Items in Rust can come in any order, so the added line moves no line of the student's code.
+
+Each print is sent on the calls pipe in place of stdout, in order with the calls, with the line of the `println!` or `print!` and the text escaped:
+
+```
+@stdout_written	5	one\n
+@stdout_written	7	x=5\t
+```
+
+Prints in inline modules, `eprintln!`, and writes that bypass the macros (such as `io::stdout().write_all`) reach stdout or stderr as usual, with no line.
+If the copy doesn't compile, the program is the plain build, and every print reaches stdout.
 
 `./bin/run-tests-in-docker.sh` also runs `bin/run-program-tests.sh`, which builds and runs the programs in `program-tests/` with a stand-in for the caller.
 

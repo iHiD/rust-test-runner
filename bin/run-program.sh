@@ -23,9 +23,14 @@ fi
 
 # The program inherits this open end of the calls pipe, so a caller that reads
 # the pipe until it closes also reads the program's calls.
+# A program built with line-aware prints sends each print with its line.
 if [ -n "${INTEROP_CALLS:-}" ]; then
     exec 9> "${INTEROP_CALLS}"
-    printf '@launched\ttests.results_per_test\tprograms.stdout\n' >&9
+    if [ -e "$1/.worlds-stdout" ]; then
+        printf '@launched\ttests.results_per_test\tprograms.stdout\tprograms.stdout_per_line\n' >&9
+    else
+        printf '@launched\ttests.results_per_test\tprograms.stdout\n' >&9
+    fi
 fi
 
 cd "$1" || exit 1

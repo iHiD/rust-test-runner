@@ -1,0 +1,7 @@
+@launched	tests.results_per_test	programs.stdout	programs.stdout_per_line
+@stdout_written	5	one\n
+@stdout_written	7	x=5\t
+program_started	0
+move	8
+@stdout_written	9	  5 two\n
+@stdout_written	13	\n

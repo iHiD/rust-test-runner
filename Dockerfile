@@ -67,6 +67,7 @@ RUN touch src/lib.rs && cargo build --release
 FROM rust-nightly-with-local-registry
 
 RUN apt-get update && apt-get install -y jq && rm -rf /var/lib/apt/lists/*
+COPY stdout-per-line/worlds_stdout.rs /opt/test-runner/stdout-per-line/
 
 WORKDIR /opt/test-runner
 COPY --from=build /work/target/release/rust_test_runner bin/
