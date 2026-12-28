@@ -44,7 +44,8 @@ hook_prints() {
     done
     cp "${runner_dir}/stdout-per-line/worlds_stdout.rs" .worlds/ || return 1
     { cat main.rs && printf '\n#[path = "worlds_stdout.rs"] mod __worlds_stdout; use __worlds_stdout::{print, println};\n'; } > .worlds/main.rs
-    (cd .worlds && rustc --edition 2024 -C debuginfo=0 -o program main.rs > /dev/null 2>&1) || return 1
+    # The remapped path makes the copy's debug info name main.rs in the program's folder, as the plain build's does.
+    (cd .worlds && rustc --edition 2024 -C debuginfo=0 --remap-path-prefix "${PWD}=${PWD%/.worlds}" -o program main.rs > /dev/null 2>&1) || return 1
     mv .worlds/program program
 }
 
