@@ -37,6 +37,7 @@ rustc --edition 2024 -C debuginfo=0 -o program main.rs || exit $?
 
 # Builds a traced copy of main.rs in .worlds, beside links to the folder's other files, so `mod maze;` still finds maze.rs.
 # The copy keeps every line where it was, so the compiler names the same lines.
+# The remapped path makes the copy's debug info name main.rs in the program's folder, as the plain build's does.
 # If the copy fails to compile, the lines that failed are built again without tracing, once.
 trace() {
     mkdir .worlds || return 1
@@ -48,7 +49,7 @@ trace() {
     local skip="" attempt errors
     for attempt in 1 2; do
         "${runner_dir}/bin/worlds_lines" --skip-lines "${skip}" main.rs > .worlds/main.rs || return 1
-        if errors=$(cd .worlds && rustc --edition 2024 -C debuginfo=0 --error-format=json -o program main.rs 2>&1 > /dev/null); then
+        if errors=$(cd .worlds && rustc --edition 2024 -C debuginfo=0 --remap-path-prefix "${PWD}=${PWD%/.worlds}" --error-format=json -o program main.rs 2>&1 > /dev/null); then
             mv .worlds/program program
             return 0
         fi

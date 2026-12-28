@@ -66,6 +66,20 @@ impl Rewriter<'_> {
         self.inserts.push(Insert { offset, order: self.inserts.len(), text });
     }
 
+    // A statement's line call goes straight after the token before the statement when that
+    // token is on an earlier line, so the statement's own columns stay as they were and a
+    // panic or a compile error points at the same column. The call is skipped with its
+    // statement's line.
+    fn insert_line_call(&mut self, before: LineColumn, start: LineColumn, text: String) {
+        if text.is_empty() || self.skip.contains(&start.line) {
+            return;
+        }
+        let at = if before.line < start.line { before } else { start };
+        let offset = self.offset(at);
+        let text = if at == start { text } else { format!(" {}", text.trim_end()) };
+        self.inserts.push(Insert { offset, order: self.inserts.len(), text });
+    }
+
     fn bind(&mut self, names: &[String]) {
         if let Some(locals) = self.locals.last_mut() {
             locals.extend(names.iter().cloned());
@@ -267,6 +281,7 @@ impl<'ast> Visit<'ast> for Rewriter<'_> {
     fn visit_block(&mut self, b: &'ast Block) {
         let open = self.offset(b.brace_token.span.open().start());
         let mut sent = self.announced.take().filter(|(brace, _)| *brace == open).map(|(_, line)| line);
+        let mut before = b.brace_token.span.open().end();
 
         for stmt in &b.stmts {
             let span = stmt.span();
@@ -277,7 +292,7 @@ impl<'ast> Visit<'ast> for Rewriter<'_> {
             match stmt {
                 Stmt::Item(_) => sent = None,
                 Stmt::Local(local) => {
-                    self.insert(span.start(), line_call);
+                    self.insert_line_call(before, span.start(), line_call);
                     let mut names = vec![];
                     bindings(&local.pat, &mut names);
                     self.bind(&names);
@@ -290,7 +305,7 @@ impl<'ast> Visit<'ast> for Rewriter<'_> {
                     }
                 }
                 Stmt::Expr(expr, semi) => {
-                    self.insert(span.start(), line_call);
+                    self.insert_line_call(before, span.start(), line_call);
                     self.line_sent = Some(self.offset(span.start()));
                     let mut names = vec![];
                     assigned(expr, &mut names);
@@ -308,8 +323,9 @@ impl<'ast> Visit<'ast> for Rewriter<'_> {
                         self.insert(span.end(), text);
                     }
                 }
-                Stmt::Macro(_) => self.insert(span.start(), line_call),
+                Stmt::Macro(_) => self.insert_line_call(before, span.start(), line_call),
             }
+            before = span.end();
             self.visit_stmt(stmt);
         }
     }
