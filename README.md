@@ -60,7 +60,46 @@ The caller sets `INTEROP_CALLS` and `INTEROP_REPLIES` to the paths of two named 
 The program inherits them, and its library uses them to send each call to the caller and read the reply.
 The program's output, error output and exit code are its own.
 
-`bin/build-program.sh` and `bin/run-program.sh` each start by sending one line on the calls pipe, which names the runner's features: `@launched`, then `tests.results_per_test` and `programs.stdout`, separated by tabs.
+`bin/build-program.sh` and `bin/run-program.sh` each start by sending one line on the calls pipe, which names the runner's features: `@launched`, then `tests.results_per_test`, `programs.stdout` and `programs.executed_lines`, separated by tabs.
+The run leaves out `programs.executed_lines` when the build couldn't trace the program.
+
+### Lines (`programs.executed_lines`)
+
+After building `main.rs` as it is, `bin/build-program.sh` builds it again from a traced copy, and that copy becomes the program.
+`worlds_lines` ([line-trace/src/main.rs](line-trace/src/main.rs)) writes the copy with the `syn` parser.
+It adds calls to the tracer ([line-trace/worlds_trace.rs](line-trace/worlds_trace.rs)) inside existing lines, so every line keeps its number, and the compiler's errors, the world calls and a panic's backtrace all name the student's lines.
+
+The program sends these events on the calls pipe, in order with its calls:
+
+| Event | Sent |
+|---|---|
+| `@line_started` | Before each statement, with the statement's first line. A loop's line is sent each time it goes round, or checks its condition. |
+| `@variable_changed` | After each `let` and each assignment to a local variable. The parameters of a function or a closure, and the names bound by a `for`, an `if let`, a `while let` or a match arm, are sent on the line that binds them. After a statement that calls a method on a local variable, or passes it as `&mut`, the variable is sent if its value has changed. |
+| `@lines_stopped` | After 10,000 lines, once. The program then carries on without sending lines or variables. |
+
+A value is its `Debug` text, cut to 100 characters, or `<value>` when its type has no `Debug`.
+The rewriter doesn't know types, so the tracer picks between the two at compile time.
+A closure's value isn't sent.
+
+A line is sent once for several statements on it, if nothing between them can call a function (a world's functions are free functions, so method calls don't count).
+So `if x > 1 { y = 2; }` sends its line once, and `move_(); move_();` sends it twice, once for each call.
+
+The tracer opens the calls pipe itself, so the lines that run before the first world call arrive before `program_started`.
+
+If the traced copy doesn't compile, the build compiles it again without tracing on the lines that failed.
+If that fails too, the program is the plain build.
+Only `main.rs` is traced.
+
+```
+@line_started	14
+@variable_changed	4	steps	2
+@line_started	5
+@variable_changed	5	done	0
+@line_started	6
+@line_started	7
+program_started	0
+move	7
+```
 
 `./bin/run-tests-in-docker.sh` also runs `bin/run-program-tests.sh`, which builds and runs the programs in `program-tests/` with a stand-in for the caller.
 
