@@ -46,6 +46,15 @@ EOF
 ############################## END SHARED LAYERS ##############################
 
 
+# worlds_lines writes the traced copy of a program's main.rs (see line-trace/src/main.rs).
+FROM rust:1.100.0-trixie AS build-line-trace
+
+WORKDIR /work
+COPY line-trace/Cargo.* ./
+COPY line-trace/src/ src/
+RUN cargo build --release --locked
+
+
 FROM rust:1.100.0-trixie AS build
 
 WORKDIR /work
@@ -67,6 +76,8 @@ RUN touch src/lib.rs && cargo build --release
 FROM rust-nightly-with-local-registry
 
 RUN apt-get update && apt-get install -y jq && rm -rf /var/lib/apt/lists/*
+COPY --from=build-line-trace /work/target/release/worlds_lines /opt/test-runner/bin/
+COPY line-trace/worlds_trace.rs /opt/test-runner/line-trace/
 
 WORKDIR /opt/test-runner
 COPY --from=build /work/target/release/rust_test_runner bin/
