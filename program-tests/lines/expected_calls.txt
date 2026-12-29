@@ -1,4 +1,4 @@
-@launched	tests.results_per_test	programs.stdout	programs.executed_lines
+@launched	tests.results_per_test	programs.stdout	programs.structured_errors	programs.executed_lines	programs.stdout_per_line
 @line_started	14
 @variable_changed	4	steps	2
 @line_started	5

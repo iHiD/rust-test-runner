@@ -78,6 +78,7 @@ FROM rust-nightly-with-local-registry
 RUN apt-get update && apt-get install -y jq && rm -rf /var/lib/apt/lists/*
 COPY --from=build-line-trace /work/target/release/worlds_lines /opt/test-runner/bin/
 COPY line-trace/worlds_trace.rs /opt/test-runner/line-trace/
+COPY stdout-per-line/worlds_stdout.rs /opt/test-runner/stdout-per-line/
 
 WORKDIR /opt/test-runner
 COPY --from=build /work/target/release/rust_test_runner /work/target/release/program_errors bin/

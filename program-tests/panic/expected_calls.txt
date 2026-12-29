@@ -1,6 +1,12 @@
-@launched	tests.results_per_test	programs.stdout	programs.structured_errors
+@launched	tests.results_per_test	programs.stdout	programs.structured_errors	programs.executed_lines	programs.stdout_per_line
+@line_started	13
 program_started	0
 move	13
+@line_started	14
+@variable_changed	8	steps	[1, 2]
+@line_started	9
+@variable_changed	4	steps	[1, 2]
+@line_started	5
 @error_raised	runtime	5	panic	index out of bounds: the len is 2 but the index is 3	file	main.rs	raw	thread 'main' (1) panicked at main.rs:5:5:\nindex out of bounds: the len is 2 but the index is 3
 @error_frame_added	5	main.rs	first
 @error_frame_added	9	main.rs	count
