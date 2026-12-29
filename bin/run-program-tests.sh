@@ -80,16 +80,16 @@ echo "maze: comparing the calls to expected_calls.txt"
 run_program 'ok\ttrue'
 diff "${work_dir}/received" program-tests/maze/expected_calls.txt || exit_code=1
 check "maze: exit code" "${program_exit_code}" 0
-check "maze: output" "$(cat "${work_dir}/output")" "Finished"
+check "maze: output" "$(cat "${work_dir}/output")" ""
 
 echo "maze: a failed call stops the program"
 run_program 'error\tYou walked into a wall'
-check "maze, failed call: calls" "$(tr '\n\t' ', ' < "${work_dir}/received")" "@launched tests.results_per_test programs.stdout programs.structured_errors,program_started 0,move 5,"
+check "maze, failed call: calls" "$(tr '\n\t' ', ' < "${work_dir}/received")" "@launched tests.results_per_test programs.stdout programs.structured_errors programs.executed_lines programs.stdout_per_line,@line_started 5,program_started 0,move 5,"
 check "maze, failed call: exit code" "${program_exit_code}" 1
 
 echo "maze: a done reply ends the program"
 run_program 'done'
-check "maze, done: calls" "$(tr '\n\t' ', ' < "${work_dir}/received")" "@launched tests.results_per_test programs.stdout programs.structured_errors,program_started 0,move 5,"
+check "maze, done: calls" "$(tr '\n\t' ', ' < "${work_dir}/received")" "@launched tests.results_per_test programs.stdout programs.structured_errors programs.executed_lines programs.stdout_per_line,@line_started 5,program_started 0,move 5,"
 check "maze, done: exit code" "${program_exit_code}" 0
 
 echo "does-not-compile: the compiler's error and exit code come back from the build"
@@ -121,6 +121,21 @@ run_program 'ok'
 check "panic: exit code" "${program_exit_code}" 101
 # The thread's id in a panic's text changes from run to run.
 sed -E "s/thread 'main' \([0-9]+\)/thread 'main' (1)/" "${work_dir}/received" | diff - program-tests/panic/expected_calls.txt || exit_code=1
+
+echo "lines: the program sends each line it runs and each variable it sets"
+build_program program-tests/lines
+check "lines: build exit code" "${build_exit_code}" 0
+run_program 'ok\ttrue'
+diff "${work_dir}/received" program-tests/lines/expected_calls.txt || exit_code=1
+check "lines: exit code" "${program_exit_code}" 0
+
+echo "prints: each print is sent with its line"
+build_program program-tests/prints
+check "prints: build exit code" "${build_exit_code}" 0
+run_program 'ok'
+diff "${work_dir}/received" program-tests/prints/expected_calls.txt || exit_code=1
+check "prints: exit code" "${program_exit_code}" 0
+check "prints: output" "$(cat "${work_dir}/output")" "from a module"
 
 rm -r "${work_dir}"
 exit ${exit_code}
